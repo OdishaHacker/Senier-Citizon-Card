@@ -1009,5 +1009,101 @@
       }
     }
   </script>
+
+<!-- School ID Card tab and generator -->
+<style>
+.tab-switcher{max-width:1280px;margin:0 auto 18px;padding:0 20px;display:flex;gap:10px}
+.tab-switcher button{border:1px solid #334155;background:#172033;color:#cbd5e1;padding:12px 22px;border-radius:12px;font-weight:800;cursor:pointer}
+.tab-switcher button.active{background:linear-gradient(135deg,#1e3a8a,#2563eb);color:#fff;border-color:#3b82f6}
+.school-wrap{max-width:1280px;margin:0 auto;padding:0 20px;display:none;grid-template-columns:1fr 1fr;gap:24px;align-items:start}
+.school-wrap.show{display:grid}.school-panel{background:#fff;border-radius:20px;padding:22px;box-shadow:0 20px 45px -10px #0006}
+.school-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}.school-fields .full{grid-column:1/-1}
+.school-fields label{font-size:12px;font-weight:800;color:#64748b}.school-fields input{width:100%;padding:10px 12px;border:1px solid #cbd5e1;border-radius:9px;background:#f8fafc}
+.school-card-stage{background:#090d16;border-radius:14px;padding:14px;overflow:auto;display:flex;justify-content:center}
+.school-card{width:561px;height:701px;position:relative;flex:none;background:#fff;overflow:hidden;color:#1000b7}
+.school-card .school-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:fill}
+.school-card .school-photo{position:absolute;left:53.5%;top:26.1%;width:38.1%;height:32.5%;object-fit:cover;border:5px solid #1600b8;display:none}
+.school-card .photo-placeholder{position:absolute;left:53.5%;top:26.1%;width:38.1%;height:32.5%;display:grid;place-items:center;text-align:center;font-size:34px;font-weight:900;color:#1600b8}
+.school-card .school-data{position:absolute;left:3.2%;right:4%;top:63.2%;height:27.5%;display:grid;grid-template-columns:112px 18px 1fr;grid-template-rows:repeat(6,1fr);align-items:center;font-family:Georgia,serif;font-size:25px;font-weight:900}
+.school-card .school-data .field-label{font-style:italic;color:#1600b8;white-space:nowrap}.school-card .school-data .colon{color:#1600b8}.school-card .school-data .field-value{font-family:Arial,sans-serif;font-size:22px;color:#050505;overflow-wrap:anywhere}
+.school-card .signature{position:absolute;right:5%;bottom:11.5%;font-family:cursive;font-size:27px;color:#1600b8}
+.school-export{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}.school-export button{border:0;border-radius:9px;padding:11px 16px;background:#1e40af;color:white;font-weight:800;cursor:pointer}
+@media(max-width:1000px){.school-wrap.show{grid-template-columns:1fr}.school-card-stage{justify-content:flex-start}.school-card{transform-origin:top left}}
+@media print{body.school-print *{visibility:hidden!important}body.school-print #schoolCard,body.school-print #schoolCard *{visibility:visible!important}body.school-print #schoolCard{position:fixed;left:0;top:0;transform:scale(.5);transform-origin:top left}}
+</style>
+<div class="tab-switcher" role="tablist">
+<button class="active" id="seniorTab" onclick="switchGeneratorTab('senior')">Senior Citizen Card</button>
+<button id="schoolTab" onclick="switchGeneratorTab('school')">ID Card Name</button>
+</div>
+<section class="school-wrap" id="schoolGenerator">
+ <div class="school-panel">
+  <div class="panel-header"><h2>Student Details Form</h2><span class="badge-live">LIVE PREVIEW</span></div>
+  <div class="school-fields">
+   <div class="full"><label>Student Name</label><input id="scName" placeholder="Enter student full name" oninput="syncSchoolCard()"></div>
+   <div class="full"><label>Father Name</label><input id="scFather" placeholder="Enter father's name" oninput="syncSchoolCard()"></div>
+   <div><label>Class</label><input id="scClass" placeholder="e.g. LKG" oninput="syncSchoolCard()"></div>
+   <div><label>Date of Birth</label><input id="scDob" placeholder="DD/MM/YYYY" oninput="syncSchoolCard()"></div>
+   <div class="full"><label>Address</label><input id="scAddress" placeholder="Enter address" oninput="syncSchoolCard()"></div>
+   <div class="full"><label>Phone Number</label><input id="scPhone" type="tel" placeholder="Enter mobile number" oninput="syncSchoolCard()"></div>
+   <div class="full"><label>Student Passport Photo</label><input id="scPhoto" type="file" accept="image/*" onchange="loadSchoolPhoto(event)"></div>
+  </div>
+  <div class="school-export">
+   <button onclick="downloadSchoolCard('png')"><i class="fa-solid fa-download"></i> Download PNG</button>
+   <button onclick="downloadSchoolCard('jpg')">Download JPG</button>
+   <button onclick="downloadSchoolCard('pdf')">Download PDF</button>
+   <button onclick="printSchoolCard()">Print</button>
+  </div>
+ </div>
+ <div class="school-panel">
+  <div class="panel-header"><h2>School ID Card Preview</h2><span class="badge-live">LIVE SYNC</span></div>
+  <div class="school-card-stage">
+   <div class="school-card" id="schoolCard">
+    <img class="school-bg" src="school-id-template.svg" alt="">
+    <div class="photo-placeholder" id="scPhotoPlaceholder">STUDENT<br>PHOTO<br>HERE</div>
+    <img class="school-photo" id="scPhotoPreview" alt="Student photo">
+    <div class="school-data">
+     <span class="field-label">Name</span><span class="colon">:</span><span class="field-value" id="scOutName"></span>
+     <span class="field-label">Father</span><span class="colon">:</span><span class="field-value" id="scOutFather"></span>
+     <span class="field-label">Class</span><span class="colon">:</span><span class="field-value" id="scOutClass"></span>
+     <span class="field-label">D.O.B</span><span class="colon">:</span><span class="field-value" id="scOutDob"></span>
+     <span class="field-label">Address</span><span class="colon">:</span><span class="field-value" id="scOutAddress"></span>
+     <span class="field-label">Ph. NO.</span><span class="colon">:</span><span class="field-value" id="scOutPhone"></span>
+    </div>
+    <div class="signature">S. Nayak</div>
+   </div>
+  </div>
+ </div>
+</section>
+<script>
+function switchGeneratorTab(tab){
+ const school=tab==='school';
+ document.querySelector('.main-wrapper').style.display=school?'none':'grid';
+ document.getElementById('schoolGenerator').classList.toggle('show',school);
+ document.getElementById('seniorTab').classList.toggle('active',!school);
+ document.getElementById('schoolTab').classList.toggle('active',school);
+ document.querySelector('.hero-title').innerHTML=school?'School <span>Student ID Card</span>':'Senior Citizen <span>Security Cell Card</span>';
+ document.querySelector('.hero-subtitle').textContent=school?'Fill student details, preview the school identity card and download it.':'Generate, preview in real-time, and download your official senior citizen ID card instantly.';
+}
+function syncSchoolCard(){
+ const pairs={scName:'scOutName',scFather:'scOutFather',scClass:'scOutClass',scDob:'scOutDob',scAddress:'scOutAddress',scPhone:'scOutPhone'};
+ Object.entries(pairs).forEach(([input,out])=>document.getElementById(out).textContent=document.getElementById(input).value.trim());
+}
+function loadSchoolPhoto(event){
+ const file=event.target.files&&event.target.files[0];if(!file)return;
+ const reader=new FileReader();reader.onload=e=>{const img=document.getElementById('scPhotoPreview');img.src=e.target.result;img.style.display='block';document.getElementById('scPhotoPlaceholder').style.display='none';};reader.readAsDataURL(file);
+}
+async function downloadSchoolCard(format){
+ const card=document.getElementById('schoolCard');
+ if(typeof html2canvas!=='function'){alert('Card export library is not loaded. Please refresh and try again.');return;}
+ try{
+  const canvas=await html2canvas(card,{scale:3,useCORS:true,backgroundColor:'#ffffff'});
+  const name=(document.getElementById('scName').value.trim()||'Student').replace(/[/\\?%*:|"<>]/g,'');
+  if(format==='pdf'){const {jsPDF}=window.jspdf;const pdf=new jsPDF({orientation:'portrait',unit:'mm',format:[85.6,107]});pdf.addImage(canvas.toDataURL('image/jpeg',.98),'JPEG',0,0,85.6,107);pdf.save(name+' - School ID Card.pdf');}
+  else{const a=document.createElement('a');a.download=name+' - School ID Card.'+format;a.href=canvas.toDataURL(format==='png'?'image/png':'image/jpeg',.98);a.click();}
+ }catch(e){alert('Export failed: '+e.message);}
+}
+function printSchoolCard(){document.body.classList.add('school-print');window.print();setTimeout(()=>document.body.classList.remove('school-print'),500);}
+</script>
+
 </body>
 </html>
